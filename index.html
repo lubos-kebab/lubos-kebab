@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LUBO'S KEBAB - Official Ordering</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* Top Opening Hours Banner */
+    .top-hours-banner {
+      background-color: #1a1a1a;
+      color: #fff;
+      padding: 10px 20px;
+      font-size: 13px;
+      border-bottom: 1px solid #333;
+    }
+    .top-hours-container {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 25px;
+      text-align: center;
+    }
+    .top-hours-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .top-hours-item i {
+      color: #e74c3c;
+    }
+
+    .hero-container {
+      position: relative;
+      background: url('https://images.unsplash.com/photo-1513104890138-7c749659a591?q=80&w=1600') center/cover no-repeat;
+      height: 380px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hero-overlay {
+      background: rgba(255, 255, 255, 0.95);
+      padding: 30px 40px;
+      border-radius: 4px;
+      text-align: center;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+      max-width: 450px;
+      width: 90%;
+      color: #111;
+    }
+    .hero-overlay h2 { font-size: 20px; margin-bottom: 12px; }
+    .hero-overlay p { font-size: 13px; color: #555; margin-bottom: 18px; }
+    .btn-menu {
+      background-color: #000;
+      color: #fff;
+      border: none;
+      padding: 10px 30px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+
+    .menu-layout { display: flex; max-width: 1280px; margin: 20px auto; padding: 0 15px; gap: 20px; }
+    .sidebar { width: 220px; background-color: #1a1a1a; flex-shrink: 0; }
+    .sidebar ul { list-style: none; }
+    .sidebar li a {
+      display: block;
+      padding: 12px 18px;
+      color: #fff;
+      text-decoration: none;
+      font-size: 14px;
+      border-bottom: 1px solid #2a2a2a;
+    }
+    .sidebar li.active a { background-color: #e74c3c; font-weight: bold; }
+
+    .menu-main-content { flex: 1; display: flex; flex-direction: column; gap: 15px; }
+    .search-bar-container { display: flex; gap: 10px; align-items: center; }
+    .search-input { flex: 1; padding: 10px 15px; font-size: 14px; border: 1px solid #444; background: #222; color: #fff; border-radius: 4px; outline: none; }
+    .search-input:focus { border-color: #e74c3c; }
+
+    .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 15px; }
+    .product-card {
+      background: #fff;
+      border: 1px solid #e0e0e0;
+      border-radius: 4px;
+      padding: 15px;
+      position: relative;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #333;
+    }
+    .add-btn {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background-color: #2ecc71;
+      color: #fff;
+      border: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 3px;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .product-img { width: 120px; height: 120px; object-fit: cover; border-radius: 50%; margin: 10px auto; }
+    .product-title { font-size: 14px; font-weight: bold; margin-bottom: 6px; }
+    .product-desc { font-size: 11px; color: #777; margin-bottom: 10px; }
+    .product-price { font-weight: bold; font-size: 13px; }
+
+    .shop-closed-banner {
+      background: #e74c3c;
+      color: white;
+      text-align: center;
+      padding: 20px;
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 20px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <header class="navbar">
+    <a href="index.html" class="brand-logo">LUBO'S<span>KEBAB</span></a>
+
+    <ul class="nav-links">
+      <li><a href="index.html"><i class="fa-solid fa-utensils"></i>MENU</a></li>
+      <li><a href="checkout.html"><i class="fa-solid fa-cart-shopping"></i>CHECKOUT</a></li>
+      <li><a href="orders.html" id="navOrdersBtn"><i class="fa-solid fa-clock-rotate-left"></i>MY ORDERS</a></li>
+      <li><a href="#" id="navLoginBtn" onclick="openModal('loginModal')"><i class="fa-solid fa-key"></i>LOGIN</a></li>
+      <li><a href="#" onclick="openModal('registerModal')"><i class="fa-solid fa-layer-group"></i>REGISTER</a></li>
+      <li><a href="contact.html"><i class="fa-solid fa-envelope"></i>CONTACT</a></li>
+      <li class="phone-num"><i class="fa-solid fa-phone"></i> 0117 958 3546</li>
+    </ul>
+
+    <a href="checkout.html" class="cart-widget">
+      <i class="fa-solid fa-basket-shopping"></i> <span id="cartCount">0</span> Items
+    </a>
+  </header>
+
+  <!-- Top Opening Hours Banner -->
+  <div class="top-hours-banner">
+    <div class="top-hours-container">
+      <div class="top-hours-item">
+        <i class="fa-regular fa-clock"></i> <strong>Opening Hours:</strong>
+      </div>
+      <div class="top-hours-item">
+        <span>Mon–Thu: 4:00 PM – 11:00 PM</span>
+      </div>
+      <div class="top-hours-item">
+        <span>Fri–Sat: 4:00 PM – Midnight</span>
+      </div>
+      <div class="top-hours-item">
+        <span>Sunday: 5:00 PM – 10:30 PM</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hero Landing Banner -->
+  <section class="hero-container" id="heroContainer">
+    <div class="hero-overlay">
+      <h2>Collection & Pickup Only at Lubo's Kebab!</h2>
+      <p>Please register or login first to place your order for pickup.</p>
+      <button class="btn-menu" onclick="document.getElementById('menuSection').scrollIntoView({behavior:'smooth'});">VIEW MENU</button>
+    </div>
+  </section>
+
+  <!-- Main Ordering Menu Area -->
+  <main class="menu-layout" id="menuSection">
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <ul class="sidebar-list">
+        <li class="active"><a href="#" onclick="filterCategory('kebabs', this); return false;">Kebabs</a></li>
+        <li><a href="#" onclick="filterCategory('burgers', this); return false;">Burgers</a></li>
+        <li><a href="#" onclick="filterCategory('sides', this); return false;">Sides</a></li>
+        <li><a href="#" onclick="filterCategory('sauces', this); return false;">Sauces</a></li>
+        <li><a href="#" onclick="filterCategory('drinks', this); return false;">Drinks</a></li>
+      </ul>
+    </aside>
+
+    <!-- Dynamic Food Items Container with Live Search -->
+    <section class="menu-main-content">
+      <div id="shopClosedNotice" style="display:none;" class="shop-closed-banner">
+        <i class="fa-solid fa-store-slash"></i> Sorry! Lubo's Kebab is currently CLOSED for online orders. Please check back later or call 0117 958 3546.
+      </div>
+      <div class="search-bar-container" id="searchBarContainer">
+        <input type="text" id="menuSearchInput" class="search-input" placeholder="Search menu items (e.g. Lamb, Chips, Pepsi)..." oninput="handleSearchInput(this.value)">
+      </div>
+      <div class="product-grid" id="productGrid"></div>
+    </section>
+  </main>
+
+  <!-- Firebase SDK (compat) + Project Config -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/modal.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      checkShopStatusView();
+
+      window.addEventListener('storage', (event) => {
+        if (event.key === 'lubos_shop_open' || event.key === 'lubos_menu') {
+          checkShopStatusView();
+        }
+      });
+
+      if (window.lubosDb) {
+        window.lubosDb.ref('shopStatus').on('value', (snapshot) => {
+          const data = snapshot.val();
+          if (data && typeof data.isOpen === 'boolean') {
+            localStorage.setItem('lubos_shop_open', JSON.stringify(data.isOpen));
+            checkShopStatusView();
+          }
+        });
+
+        window.lubosDb.ref('menu').on('value', (snapshot) => {
+          const val = snapshot.val();
+          if (val) {
+            const items = Array.isArray(val)
+              ? val.filter(Boolean)
+              : Object.entries(val).map(([key, item]) => ({ ...item, id: item.id || key }));
+            window.menuData = items;
+            localStorage.setItem('lubos_menu', JSON.stringify(items));
+            checkShopStatusView();
+          } else if (Array.isArray(window.menuData) && window.menuData.length > 0) {
+            const seedMap = {};
+            window.menuData.forEach((item) => {
+              seedMap[item.id] = item;
+            });
+            window.lubosDb.ref('menu').set(seedMap);
+          }
+        });
+      }
+    });
+
+    function checkShopStatusView() {
+      const status = localStorage.getItem('lubos_shop_open');
+      const isOpen = status === null ? true : JSON.parse(status);
+      const closedNotice = document.getElementById('shopClosedNotice');
+      const searchContainer = document.getElementById('searchBarContainer');
+      const productGrid = document.getElementById('productGrid');
+
+      if (!isOpen) {
+        if (closedNotice) closedNotice.style.display = 'block';
+        if (searchContainer) searchContainer.style.display = 'none';
+        if (productGrid) productGrid.innerHTML = '<p style="text-align: center; color: #777; padding: 40px 0; grid-column: 1/-1;">Online ordering is temporarily disabled.</p>';
+      } else {
+        if (closedNotice) closedNotice.style.display = 'none';
+        if (searchContainer) searchContainer.style.display = 'flex';
+        if (typeof renderProductGrid === 'function') {
+          renderProductGrid();
+        }
+      }
+    }
+  </script>
+</body>
+</html>

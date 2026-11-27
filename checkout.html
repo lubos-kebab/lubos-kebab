@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Checkout - Lubo's Kebab</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .checkout-box { max-width: 800px; margin: 40px auto; background: #fff; color: #333; padding: 25px; border-radius: 8px; }
+    .cart-item-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #eee; }
+    .item-meta { font-size: 12px; color: #666; margin-top: 3px; }
+    .item-notes { font-size: 11px; color: #888; font-style: italic; margin-top: 2px; }
+    .btn-remove { background: #e74c3c; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 13px; }
+    .btn-remove:hover { background: #c0392b; }
+    .checkout-section { margin-top: 20px; background: #f9f9f9; padding: 15px; border-radius: 6px; border: 1px solid #e0e0e0; }
+    .checkout-section label { display: block; font-weight: bold; margin-bottom: 8px; font-size: 14px; }
+    .checkout-section select, .checkout-section input { width: 100%; padding: 10px; font-size: 14px; border: 1px solid #ccc; border-radius: 4px; margin-bottom: 10px; }
+    .totals-box { text-align: right; margin-top: 20px; font-size: 15px; }
+    .totals-box div { margin-bottom: 6px; }
+    .grand-total { font-size: 20px; font-weight: bold; color: #e74c3c; }
+    .shop-closed-banner { display: none; background: #fdecea; color: #b71c1c; border: 1px solid #e74c3c; padding: 12px 15px; border-radius: 6px; margin-bottom: 15px; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <header class="navbar">
+    <a href="index.html" class="brand-logo">LUBO'S<span>KEBAB</span></a>
+    <ul class="nav-links">
+      <li><a href="index.html"><i class="fa-solid fa-utensils"></i>MENU</a></li>
+      <li><a href="checkout.html"><i class="fa-solid fa-cart-shopping"></i>CHECKOUT</a></li>
+      <li><a href="orders.html"><i class="fa-solid fa-clock-rotate-left"></i>MY ORDERS</a></li>
+      <li><a href="#" id="navLoginBtn" onclick="openModal('loginModal')"><i class="fa-solid fa-key"></i>LOGIN</a></li>
+    </ul>
+    <a href="checkout.html" class="cart-widget">
+      <i class="fa-solid fa-basket-shopping"></i> <span id="cartCount">0</span> Items
+    </a>
+  </header>
+
+  <div class="checkout-box">
+    <h2>Your Basket Order</h2>
+    <hr style="margin: 15px 0;">
+    <div id="shopClosedBanner" class="shop-closed-banner">
+      <i class="fa-solid fa-circle-xmark"></i> Lubo's Kebab is currently closed for online orders.
+    </div>
+    <div id="cartItemsContainer"></div>
+
+    <!-- Pickup Time Selector -->
+    <div class="checkout-section">
+      <label for="pickupTimeSelect"><i class="fa-regular fa-clock"></i> Estimated Collection / Pickup Time:</label>
+      <select id="pickupTimeSelect">
+        <option value="ASAP (approx. 15-20 mins)">ASAP (approx. 15-20 mins)</option>
+        <option value="In 30 Minutes">In 30 Minutes</option>
+        <option value="In 45 Minutes">In 45 Minutes</option>
+        <option value="In 1 Hour">In 1 Hour</option>
+      </select>
+    </div>
+
+    <div class="totals-box">
+      <div>Subtotal: <span id="cartSubtotal">£0.00</span></div>
+      <div class="grand-total">Total: <span id="cartTotal">£0.00</span></div>
+    </div>
+
+    <button id="placeOrderBtn" class="btn-red" style="margin-top: 15px; width: 100%; padding: 14px;" onclick="placeOrder()">PLACE ORDER NOW (COLLECTION)</button>
+  </div>
+
+  <!-- Firebase SDK (compat) + Project Config -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/modal.js"></script>
+  <script>
+    let checkoutShopOpen = true;
+
+    function updateShopClosedUI(isOpen) {
+      checkoutShopOpen = Boolean(isOpen);
+      localStorage.setItem('lubos_shop_open', JSON.stringify(checkoutShopOpen));
+
+      const banner = document.getElementById('shopClosedBanner');
+      const btn = document.getElementById('placeOrderBtn');
+      if (banner) banner.style.display = checkoutShopOpen ? 'none' : 'block';
+      if (btn) {
+        btn.disabled = !checkoutShopOpen;
+        btn.style.opacity = checkoutShopOpen ? '1' : '0.6';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const localStatus = localStorage.getItem('lubos_shop_open');
+      updateShopClosedUI(localStatus === null ? true : JSON.parse(localStatus));
+
+      if (window.lubosDb) {
+        window.lubosDb.ref('shopStatus').on('value', (snapshot) => {
+          const data = snapshot.val();
+          if (data && typeof data.isOpen === 'boolean') {
+            updateShopClosedUI(data.isOpen);
+          }
+        });
+      }
+    });
+
+    function placeOrder() {
+      if (!checkoutShopOpen) {
+        alert("Sorry, Lubo's Kebab is currently closed for orders.");
+        return;
+      }
+      if (!currentUser) {
+        alert("Please login or register to place your order!");
+        openModal('loginModal');
+        return;
+      }
+      if (!cart || cart.length === 0) return alert("Basket is empty!");
+
+      const pickupTime = document.getElementById('pickupTimeSelect').value;
+      const subtotal = cart.reduce((sum, item) => sum + item.price, 0);
+
+      const newOrder = {
+        id: 'ORD-' + Math.floor(100000 + Math.random() * 900000),
+        userEmail: currentUser.email,
+        date: new Date().toLocaleString(),
+        createdAt: Date.now(),
+        items: [...cart],
+        subtotal: subtotal,
+        total: subtotal,
+        pickupTime: pickupTime,
+        status: 'Received'
+      };
+
+      let userOrders = JSON.parse(localStorage.getItem('lubos_orders_' + currentUser.email)) || [];
+      userOrders.unshift(newOrder);
+      localStorage.setItem('lubos_orders_' + currentUser.email, JSON.stringify(userOrders));
+
+      const finishOrder = () => {
+        alert("Order placed successfully! Thank you for ordering from Lubo's Kebab.");
+        localStorage.removeItem('lubos_cart');
+        cart = [];
+        updateCartCount();
+        window.location.href = 'orders.html';
+      };
+
+      if (window.lubosDb) {
+        window.lubosDb.ref('orders').push(newOrder).then(finishOrder).catch((err) => {
+          console.error("Firebase order push error:", err);
+          finishOrder();
+        });
+      } else {
+        finishOrder();
+      }
+    }
+  </script>
+</body>
+</html>

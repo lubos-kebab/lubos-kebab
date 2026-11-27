@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Contact Us - Lubo's Kebab</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Top Header Navigation -->
+  <header class="navbar">
+    <a href="index.html" class="brand-logo">LUBO'S<span>KEBAB</span></a>
+    <ul class="nav-links">
+      <li><a href="index.html"><i class="fa-solid fa-utensils"></i>MENU</a></li>
+      <li><a href="checkout.html"><i class="fa-solid fa-cart-shopping"></i>CHECKOUT</a></li>
+      <li><a href="orders.html"><i class="fa-solid fa-clock-rotate-left"></i>MY ORDERS</a></li>
+      <li><a href="#" id="navLoginBtn" onclick="openModal('loginModal')"><i class="fa-solid fa-key"></i>LOGIN</a></li>
+      <li><a href="#" onclick="openModal('registerModal')"><i class="fa-solid fa-layer-group"></i>REGISTER</a></li>
+      <li><a href="contact.html"><i class="fa-solid fa-envelope"></i>CONTACT</a></li>
+      <li class="phone-num"><i class="fa-solid fa-phone"></i> 0117 958 3546</li>
+    </ul>
+    <a href="checkout.html" class="cart-widget"><i class="fa-solid fa-basket-shopping"></i> <span id="cartCount">0</span> Items</a>
+  </header>
+
+  <!-- Contact Body -->
+  <div class="contact-container">
+    <p>If you have a problem or question about your order please call the shop</p>
+    <div class="contact-phone">0117 958 3546</div>
+
+    <div class="login-box-card" id="contactAuthCard">
+      <h2 style="margin-bottom: 20px;" id="contactCardTitle">You have to be logged in</h2>
+      <div style="display: flex; gap: 15px; justify-content: center;" id="contactCardButtons">
+        <button class="btn-apple" style="width: 120px;" onclick="openModal('registerModal')">REGISTER</button>
+        <button class="btn-apple" style="width: 120px;" onclick="openModal('loginModal')">LOGIN</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/modal.js"></script>
+  <script>
+    // Update contact card view if logged in
+    document.addEventListener('DOMContentLoaded', () => {
+      const cardTitle = document.getElementById('contactCardTitle');
+      const cardBtns = document.getElementById('contactCardButtons');
+      if (currentUser && currentUser.isVerified) {
+        cardTitle.innerText = "Welcome back, " + currentUser.name + "!";
+        cardBtns.innerHTML = '<a href="index.html" class="btn-red" style="text-decoration:none; display:inline-block; padding:10px;">ORDER FROM MENU</a>';
+      }
+    });
+  </script>
+</body>
+</html>
