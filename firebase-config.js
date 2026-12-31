@@ -13,5 +13,5 @@ if (!firebase.apps.length) {
   firebase.initializeApp(firebaseConfig);
 }
 
-window.lubosAuth = firebase.auth();
-window.lubosDb = firebase.database();
+window.lubosAuth = typeof firebase.auth === "function" ? firebase.auth() : null;
+window.lubosDb = typeof firebase.database === "function" ? firebase.database() : null;
