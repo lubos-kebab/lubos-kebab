@@ -1,5 +1,5 @@
 const firebaseConfig = {
-  apiKey: "AIzaSyAzCbsML2VPlee-6fQ85HoIEH10Co78edY",
+  apiKey: "AIzaSyAzCbsML2VPlee-6fQ85HoIEH1OCo78edY",
   authDomain: "lubos-kebab.firebaseapp.com",
   databaseURL: "https://lubos-kebab-default-rtdb.europe-west1.firebasedatabase.app",
   projectId: "lubos-kebab",
