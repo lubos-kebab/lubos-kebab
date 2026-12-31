@@ -72,7 +72,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <span class="close-modal" onclick="closeModals()">&times;</span>
         <h2>Login to Lubo's Kebab</h2>
         <form onsubmit="handleLogin(event)">
-          <div class="input-group"><i class="fa-regular fa-user"></i><input type="text" id="loginEmail" placeholder="Username or E-Mail" required></div>
+          <div class="input-group"><i class="fa-regular fa-user"></i><input type="email" id="loginEmail" placeholder="E-Mail Address" required></div>
           <div class="input-group"><i class="fa-solid fa-lock"></i><input type="password" id="loginPass" placeholder="Password" required></div>
           <button type="submit" class="btn-red">LOGIN</button>
         </form>
@@ -88,7 +88,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="input-group"><i class="fa-regular fa-user"></i><input type="text" id="regName" placeholder="Name / Username" required></div>
           <div class="input-group"><i class="fa-regular fa-envelope"></i><input type="email" id="regEmail" placeholder="Your E-Mail" required></div>
           <div class="input-group"><i class="fa-solid fa-phone"></i><input type="text" id="regPhone" placeholder="Telephone" required></div>
-          <div class="input-group"><i class="fa-solid fa-lock"></i><input type="password" id="regPass" placeholder="Password" required></div>
+          <div class="input-group"><i class="fa-solid fa-lock"></i><input type="password" id="regPass" placeholder="Password (min 6 chars)" required></div>
           <button type="submit" class="btn-red">REGISTER NOW</button>
         </form>
       </div>
@@ -103,30 +103,13 @@ document.addEventListener('DOMContentLoaded', () => {
   `;
   document.body.insertAdjacentHTML('beforeend', modalHTML);
 
-  const urlParams = new URLSearchParams(window.location.search);
-  const verifyToken = urlParams.get('verify_token');
-  const verifyEmail = urlParams.get('email');
-
-  if (verifyToken && verifyEmail) {
-    const storedUser = JSON.parse(localStorage.getItem('registered_user_' + verifyEmail));
-    if (storedUser && storedUser.token === verifyToken) {
-      storedUser.isVerified = true;
-      localStorage.setItem('registered_user_' + verifyEmail, JSON.stringify(storedUser));
-      alert("Email verified successfully! You can now log in.");
-      window.location.href = window.location.pathname; 
-    } else {
-      alert("Invalid or expired verification link.");
-    }
-  }
-
   updateCartCount();
   updateAuthUI();
 
   if (window.firebase && typeof firebase.auth === 'function') {
     firebase.auth().onAuthStateChanged((fbUser) => {
       if (fbUser) {
-        const prev = JSON.parse(localStorage.getItem('lubos_user')) || {};
-        const displayName = prev.name || fbUser.displayName || (fbUser.email ? fbUser.email.split('@')[0] : 'User');
+        const displayName = fbUser.displayName || (fbUser.email ? fbUser.email.split('@')[0] : 'User');
         currentUser = {
           name: displayName,
           email: fbUser.email,
@@ -144,7 +127,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
   }
-  
+
   if (document.getElementById('productGrid')) {
     filterCategory('kebabs');
   }
@@ -521,109 +504,63 @@ function handleRegister(e) {
   e.preventDefault();
   const name = document.getElementById('regName').value.trim();
   const email = document.getElementById('regEmail').value.trim();
+  const phone = document.getElementById('regPhone').value.trim();
   const password = document.getElementById('regPass').value;
 
-  const finishLocalRegister = () => {
-    const token = 'verify_' + Math.random().toString(36).substring(2) + Date.now().toString(36);
-    const userObj = { name, email, password, token, isVerified: false };
-    localStorage.setItem('registered_user_' + email, JSON.stringify(userObj));
-
-    const verifyUrl = window.location.origin + window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/')+1) + 'index.html?verify_token=' + token + '&email=' + encodeURIComponent(email);
-
-    const showVerificationModal = () => {
-      const contentContainer = document.getElementById('verifyModalContent');
-      if (contentContainer) {
-        contentContainer.innerHTML = `
-          <span class="close-modal" onclick="closeModals()">&times;</span>
-          <i class="fa-solid fa-paper-plane" style="font-size: 40px; color: #e74c3c; margin-bottom: 10px;"></i>
-          <h2>Check Your Inbox!</h2>
-          <p style="font-size: 13px; color: #555; margin: 10px 0;">We have sent a verification link to <b>${email}</b>.</p>
-          
-          <div style="background: #f0f0f0; padding: 10px; border-radius: 4px; word-break: break-all; font-size: 11px; margin: 15px 0; text-align: left; border: 1px dashed #bbb;">
-            <p style="margin-bottom: 5px; color: #333;"><b>Verification Link:</b></p>
-            <a href="${verifyUrl}" style="color: #13638c; font-weight: bold; text-decoration: underline;">${verifyUrl}</a>
-          </div>
-
-          <p style="font-size: 12px; color: #777; margin-bottom: 15px;">Click the link in your email (or above) to activate your account.</p>
-          <button class="btn-red" onclick="closeModals(); openModal('loginModal');">PROCEED TO LOGIN</button>
-        `;
-      }
-      openModal('verifyModal');
-    };
-
-    if (typeof emailjs !== 'undefined' && EMAILJS_PUBLIC_KEY !== "YOUR_PUBLIC_KEY") {
-      emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, { to_name: name, to_email: email, verify_link: verifyUrl })
-        .finally(showVerificationModal);
-    } else {
-      showVerificationModal();
-    }
-  };
-
-  if (window.firebase && typeof firebase.auth === 'function') {
-    firebase.auth().createUserWithEmailAndPassword(email, password)
-      .then((cred) => cred.user.updateProfile({ displayName: name }))
-      .catch((err) => console.warn('Firebase signup note:', err.message))
-      .finally(finishLocalRegister);
-  } else {
-    finishLocalRegister();
+  if (!window.firebase || typeof firebase.auth !== 'function') {
+    alert("Authentication service is not ready. Please refresh and try again.");
+    return;
   }
+
+  firebase.auth().createUserWithEmailAndPassword(email, password)
+    .then((cred) => cred.user.updateProfile({ displayName: name }).then(() => cred.user))
+    .then((fbUser) => {
+      currentUser = {
+        name: name || email.split('@')[0],
+        email: fbUser.email,
+        phone: phone,
+        uid: fbUser.uid,
+        isVerified: true
+      };
+      localStorage.setItem('lubos_user', JSON.stringify(currentUser));
+      closeModals();
+      updateAuthUI();
+      alert("Account created and logged in!");
+      location.reload();
+    })
+    .catch((err) => {
+      alert("Registration failed: " + err.message);
+    });
 }
 
 function handleLogin(e) {
   e.preventDefault();
-  const loginInput = document.getElementById('loginEmail').value.trim();
+  const email = document.getElementById('loginEmail').value.trim();
   const password = document.getElementById('loginPass').value;
 
-  const tryLocalLogin = (firebaseErrorMsg) => {
-    let stored = JSON.parse(localStorage.getItem('registered_user_' + loginInput));
-
-    if (!stored) {
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith('registered_user_')) {
-          const u = JSON.parse(localStorage.getItem(key));
-          if (u && (u.name.toLowerCase() === loginInput.toLowerCase() || u.email.toLowerCase() === loginInput.toLowerCase())) {
-            stored = u;
-            break;
-          }
-        }
-      }
-    }
-
-    if (!stored || stored.password !== password) {
-      alert(firebaseErrorMsg || "Invalid credentials! Please check your email/username and password.");
-      return;
-    }
-
-    if (!stored.isVerified) {
-      alert("Please verify your email address before logging in!");
-      return;
-    }
-
-    currentUser = stored;
-    localStorage.setItem('lubos_user', JSON.stringify(currentUser));
-    closeModals();
-    updateAuthUI();
-    alert("Logged in successfully!");
-    location.reload();
-  };
-
-  if (window.firebase && typeof firebase.auth === 'function' && loginInput.includes('@')) {
-    firebase.auth().signInWithEmailAndPassword(loginInput, password)
-      .then((cred) => {
-        const email = cred.user.email;
-        const name = cred.user.displayName || email.split('@')[0];
-        currentUser = { name, email, uid: cred.user.uid, isVerified: true };
-        localStorage.setItem('lubos_user', JSON.stringify(currentUser));
-        closeModals();
-        updateAuthUI();
-        alert("Logged in successfully!");
-        location.reload();
-      })
-      .catch((err) => tryLocalLogin(err.message));
-  } else {
-    tryLocalLogin();
+  if (!window.firebase || typeof firebase.auth !== 'function') {
+    alert("Authentication service is not ready. Please refresh and try again.");
+    return;
   }
+
+  firebase.auth().signInWithEmailAndPassword(email, password)
+    .then((cred) => {
+      const fbUser = cred.user;
+      currentUser = {
+        name: fbUser.displayName || fbUser.email.split('@')[0],
+        email: fbUser.email,
+        uid: fbUser.uid,
+        isVerified: true
+      };
+      localStorage.setItem('lubos_user', JSON.stringify(currentUser));
+      closeModals();
+      updateAuthUI();
+      alert("Logged in successfully!");
+      location.reload();
+    })
+    .catch((err) => {
+      alert("Login failed: " + err.message);
+    });
 }
 
 function handleLogout() {
